@@ -253,9 +253,10 @@ router.post('/products/:id/delete', requireAdmin, (req, res) => {
     db.prepare('SELECT COUNT(*) c FROM purchase_order_items WHERE product_id = ?').get(req.params.id).c +
     db.prepare('SELECT COUNT(*) c FROM transfer_order_items WHERE product_id = ?').get(req.params.id).c +
     db.prepare('SELECT COUNT(*) c FROM return_order_items WHERE product_id = ?').get(req.params.id).c +
-    db.prepare('SELECT COUNT(*) c FROM stock_transactions WHERE product_id = ?').get(req.params.id).c;
+    db.prepare('SELECT COUNT(*) c FROM stock_transactions WHERE product_id = ?').get(req.params.id).c +
+    db.prepare('SELECT COUNT(*) c FROM inventory_stocktake_items WHERE product_id = ?').get(req.params.id).c;
   if (refCount > 0) {
-    return res.status(400).send('无法删除：该商品已有出入库流水或被销售单/采购单/调拨单/退货单引用，删除会破坏历史记录。如果不再销售，可在商品档案中将其“设为隐藏”即可。');
+    return res.status(400).send('无法删除：该商品已有出入库流水或被销售单/采购单/调拨单/退货单/库存盘点引用，删除会破坏历史记录。如果不再销售，可在商品档案中将其“设为隐藏”即可。');
   }
   db.transaction(() => {
     db.prepare('DELETE FROM inventory WHERE product_id = ?').run(req.params.id);

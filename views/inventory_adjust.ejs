@@ -9,7 +9,7 @@
       <select name="warehouse_id" id="whSelect" required>
         <option value="">-- 选择仓库 --</option>
         <% warehouses.forEach(function(w) { %>
-          <option value="<%= w.id %>"><%= w.name %></option>
+          <option value="<%= w.id %>" <%= (typeof prefill !== 'undefined' && prefill && String(prefill.warehouse_id) === String(w.id)) ? 'selected' : '' %>><%= w.name %></option>
         <% }) %>
       </select>
     </div>
@@ -18,7 +18,7 @@
       <select name="product_id" id="prodSelect" required>
         <option value="">-- 选择商品 --</option>
         <% products.forEach(function(p) { %>
-          <option value="<%= p.id %>"><%= p.name %><%= p.spec ? '（' + p.spec + '）' : '' %></option>
+          <option value="<%= p.id %>" <%= (typeof prefill !== 'undefined' && prefill && String(prefill.product_id) === String(p.id)) ? 'selected' : '' %>><%= p.name %><%= p.spec ? '（' + p.spec + '）' : '' %></option>
         <% }) %>
       </select>
     </div>
@@ -28,11 +28,11 @@
     </div>
     <div class="form-row">
       <label>调整后数量 *（填实际清点的数量，按基本单位）</label>
-      <input type="number" name="new_quantity" id="newQty" min="0" step="1" required>
+      <input type="number" name="new_quantity" id="newQty" min="0" step="1" value="<%= (typeof prefill !== 'undefined' && prefill && prefill.new_quantity !== undefined) ? prefill.new_quantity : '' %>" required>
     </div>
     <div class="form-row">
       <label>调整原因 *（会记入出入库流水，例如：月度盘点、破损清理、历史差异修正）</label>
-      <input type="text" name="reason" required maxlength="100" placeholder="月度盘点">
+      <input type="text" name="reason" required maxlength="100" placeholder="月度盘点" value="<%= (typeof prefill !== 'undefined' && prefill && prefill.reason) ? prefill.reason : '' %>">
     </div>
 
     <script>
@@ -44,18 +44,18 @@
         const cur = document.getElementById('curQty');
         const next = document.getElementById('newQty');
 
-        function refresh() {
+        function refresh(preservePrefill) {
           const key = prod.value && wh.value ? (prod.value + '_' + wh.value) : '';
           if (!key || INV[key] === undefined) {
             cur.value = key ? '0（该组合暂无库存记录）' : '--';
-            next.value = '';
+            if (!preservePrefill) next.value = '';
             return;
           }
           cur.value = INV[key];
         }
-        wh.addEventListener('change', refresh);
-        prod.addEventListener('change', refresh);
-        refresh();
+        wh.addEventListener('change', function() { refresh(false); });
+        prod.addEventListener('change', function() { refresh(false); });
+        refresh(true);
       })();
     </script>
 

@@ -130,7 +130,8 @@ router.post('/users/:id/delete', requireAdmin, (req, res) => {
     db.prepare('SELECT COUNT(*) c FROM transfer_orders WHERE user_id = ?').get(targetId).c +
     db.prepare('SELECT COUNT(*) c FROM return_orders WHERE user_id = ?').get(targetId).c +
     db.prepare('SELECT COUNT(*) c FROM stock_transactions WHERE user_id = ?').get(targetId).c +
-    db.prepare('SELECT COUNT(*) c FROM warehouses WHERE operator_id = ?').get(targetId).c;
+    db.prepare('SELECT COUNT(*) c FROM warehouses WHERE operator_id = ?').get(targetId).c +
+    db.prepare('SELECT COUNT(*) c FROM inventory_stocktakes WHERE created_by = ? OR warehouse_operator_id = ? OR confirmed_by = ? OR rejected_by = ?').get(targetId, targetId, targetId, targetId).c;
   // return_orders 也要查（与 products.js 的同类检查对齐）：漏查的话有退货记录的账号
   // 会走到外键约束报错，用户看到的是难懂的全局兑底提示
   if (refCount > 0) {

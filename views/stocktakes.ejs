@@ -1,0 +1,137 @@
+<%- include('partials/header') %>
+<div class="tabbar">
+  <a href="/inventory">库存查询</a>
+  <a href="/inventory/stocktakes" class="active">库存盘点<% if (pendingForMe > 0) { %> <span class="badge status-warning"><%= pendingForMe %></span><% } %></a>
+</div>
+
+<div class="page-heading-actions">
+  <h1>库存盘点</h1>
+  <a class="btn" href="/inventory/stocktakes/new">+ 发起盘点</a>
+</div>
+
+<% if (pendingForMe > 0) { %>
+  <div class="stocktake-pending-banner" role="status">
+    <span>当前有 <strong><%= pendingForMe %></strong> 份盘点单等待你确认认可</span>
+    <a class="btn btn-sm" href="/inventory/stocktakes?status=pending_me">只看待我确认</a>
+  </div>
+<% } %>
+
+<% const latestList = warehouses.map(w => ({ w, snap: latestByWarehouse[w.id] })).filter(x => x.snap); %>
+<% if (latestList.length > 0 && !filters.warehouseId && !filters.status && !filters.start && !filters.end) { %>
+  <div class="card stocktake-latest-card">
+    <div class="stocktake-latest-head">
+      <strong>各仓库最近已确认快照</strong>
+      <span class="muted">问题排查只需从最近一次双方认可的快照日期之后核对</span>
+    </div>
+    <div class="stocktake-latest-grid">
+      <% latestList.forEach(function(entry) { %>
+        <a class="stocktake-latest-item" href="/inventory/stocktakes/<%= entry.snap.id %>">
+          <span class="stocktake-latest-wh"><%= entry.w.name %></span>
+          <span class="stocktake-latest-date"><%= entry.snap.count_date %></span>
+          <span class="muted"><%= entry.snap.diff_items === 0 ? '账实一致' : '差异 ' + entry.snap.diff_items + ' 项' %></span>
+        </a>
+      <% }) %>
+    </div>
+  </div>
+<% } %>
+
+<div class="card">
+  <form method="GET" action="/inventory/stocktakes" class="stocktake-filter-form">
+    <div class="form-row">
+      <label for="stFilterWarehouse">仓库</label>
+      <select id="stFilterWarehouse" name="warehouse_id">
+        <option value="">-- <%= isAdmin ? '全部仓库' : '我的车辆仓库' %> --</option>
+        <% warehouses.forEach(function(w) { %>
+          <option value="<%= w.id %>" <%= filters.warehouseId === String(w.id) ? 'selected' : '' %>><%= w.name %><%= w.active ? '' : '（已停用）' %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="form-row">
+      <label for="stFilterStatus">状态</label>
+      <select id="stFilterStatus" name="status">
+        <option value="">-- 全部状态 --</option>
+        <option value="pending_me" <%= filters.status === 'pending_me' ? 'selected' : '' %>>待我确认</option>
+        <option value="confirmed" <%= filters.status === 'confirmed' ? 'selected' : '' %>>已确认（已锁定）</option>
+        <option value="pending_admin" <%= filters.status === 'pending_admin' ? 'selected' : '' %>>待管理员确认</option>
+        <option value="pending_operator" <%= filters.status === 'pending_operator' ? 'selected' : '' %>>待操作员确认</option>
+        <option value="rejected" <%= filters.status === 'rejected' ? 'selected' : '' %>>已驳回</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label for="stFilterStart">开始日期</label>
+      <input id="stFilterStart" type="date" name="start" value="<%= filters.start %>">
+    </div>
+    <div class="form-row">
+      <label for="stFilterEnd">结束日期</label>
+      <input id="stFilterEnd" type="date" name="end" value="<%= filters.end %>">
+    </div>
+    <div class="stocktake-filter-actions">
+      <button type="submit" class="btn btn-secondary">筛选</button>
+      <% if (filters.warehouseId || filters.status || filters.start || filters.end) { %>
+        <a class="btn btn-secondary" href="/inventory/stocktakes">清除</a>
+      <% } %>
+    </div>
+  </form>
+</div>
+
+<div class="card desktop-table-wrap">
+  <table>
+    <tr>
+      <th>单号</th>
+      <th>盘点日期</th>
+      <th>仓库</th>
+      <th>状态</th>
+      <th>认可说明</th>
+      <th>盘点情况</th>
+      <th>发起人</th>
+      <th>操作</th>
+    </tr>
+    <% stocktakes.forEach(function(s) { %>
+      <tr>
+        <td><a href="/inventory/stocktakes/<%= s.id %>">#<%= s.id %></a></td>
+        <td><strong><%= s.count_date %></strong></td>
+        <td><%= s.warehouse_name %><%= s.warehouse_active ? '' : '（已停用）' %></td>
+        <td><span class="badge <%= s.meta.badgeClass %>"><%= s.meta.label %></span></td>
+        <td class="muted"><%= s.meta.ackSummary %></td>
+        <td>
+          共 <%= s.total_items %> 项 ·
+          <% if (s.diff_items === 0) { %>
+            <span class="stocktake-diff-text is-zero">账实一致</span>
+          <% } else { %>
+            <span class="stocktake-diff-text is-diff">差异 <%= s.diff_items %> 项</span>
+          <% } %>
+        </td>
+        <td><%= s.created_by_name || '-' %></td>
+        <td><a class="btn btn-secondary btn-sm" href="/inventory/stocktakes/<%= s.id %>">查看详情</a></td>
+      </tr>
+    <% }) %>
+    <% if (stocktakes.length === 0) { %>
+      <tr><td colspan="8" class="muted">暂无盘点记录</td></tr>
+    <% } %>
+  </table>
+</div>
+
+<div class="mobile-order-cards">
+  <% stocktakes.forEach(function(s) { %>
+    <a href="/inventory/stocktakes/<%= s.id %>" class="order-card">
+      <div class="order-card-top">
+        <span class="order-card-id"><%= s.count_date %> · <%= s.warehouse_name %></span>
+        <span class="badge <%= s.meta.badgeClass %>"><%= s.meta.label %></span>
+      </div>
+      <div class="order-card-mid">
+        <span><%= s.meta.ackSummary %></span>
+        <span><%= s.created_by_name || '-' %> 发起</span>
+      </div>
+      <div class="order-card-bottom">
+        <span class="muted">共 <%= s.total_items %> 项</span>
+        <span class="stocktake-diff-text <%= s.diff_items === 0 ? 'is-zero' : 'is-diff' %>">
+          <%= s.diff_items === 0 ? '账实一致' : '差异 ' + s.diff_items + ' 项' %>
+        </span>
+      </div>
+    </a>
+  <% }) %>
+  <% if (stocktakes.length === 0) { %>
+    <div class="card"><p class="muted" style="margin:0">暂无盘点记录，点击上方「+ 发起盘点」即可开始。</p></div>
+  <% } %>
+</div>
+<%- include('partials/footer') %>

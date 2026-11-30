@@ -116,14 +116,16 @@ router.post('/warehouses/:id/delete', requireAdmin, (req, res) => {
     db.prepare('SELECT COUNT(*) c FROM transfer_orders WHERE from_warehouse_id = ? OR to_warehouse_id = ?').get(req.params.id, req.params.id).c;
   const returnCount = db.prepare('SELECT COUNT(*) c FROM return_orders WHERE warehouse_id = ?').get(req.params.id).c;
   const txnCount = db.prepare('SELECT COUNT(*) c FROM stock_transactions WHERE warehouse_id = ?').get(req.params.id).c;
-  const refCount = salesCount + purchaseCount + transferCount + returnCount + txnCount;
+  const stocktakeCount = db.prepare('SELECT COUNT(*) c FROM inventory_stocktakes WHERE warehouse_id = ?').get(req.params.id).c;
+  const refCount = salesCount + purchaseCount + transferCount + returnCount + txnCount + stocktakeCount;
   if (refCount > 0) {
     const detail = [
       salesCount > 0 ? `销售单 ${salesCount}` : '',
       purchaseCount > 0 ? `采购单 ${purchaseCount}` : '',
       transferCount > 0 ? `调拨单 ${transferCount}` : '',
       returnCount > 0 ? `退货单 ${returnCount}` : '',
-      txnCount > 0 ? `出入库流水 ${txnCount}` : ''
+      txnCount > 0 ? `出入库流水 ${txnCount}` : '',
+      stocktakeCount > 0 ? `库存盘点 ${stocktakeCount}` : ''
     ].filter(Boolean).join('、');
     return res.status(400).send(`无法删除：该仓库被以下记录引用着（${detail}），删除会破坏历史单据。如果不再使用，请在仓库管理中点击“停用”，保留历史记录。`);
   }

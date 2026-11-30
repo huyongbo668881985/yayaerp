@@ -7,6 +7,17 @@
 
 <div class="card">
   <form method="GET" action="/stock-log" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap">
+    <% if (typeof warehouses !== 'undefined' && warehouses.length > 0) { %>
+      <div class="form-row" style="margin-bottom:0">
+        <label>仓库</label>
+        <select name="warehouse_id">
+          <option value="">-- 全部仓库 --</option>
+          <% warehouses.forEach(function(w) { %>
+            <option value="<%= w.id %>" <%= String(warehouseId || '') === String(w.id) ? 'selected' : '' %>><%= w.name %><%= w.active ? '' : '（已停用）' %></option>
+          <% }) %>
+        </select>
+      </div>
+    <% } %>
     <div class="form-row" style="margin-bottom:0">
       <label>开始日期</label>
       <input type="date" name="start" value="<%= start %>">
@@ -15,10 +26,16 @@
       <label>结束日期</label>
       <input type="date" name="end" value="<%= end %>">
     </div>
+    <% if (typeof afterTxId !== 'undefined' && afterTxId) { %>
+      <input type="hidden" name="after_tx_id" value="<%= afterTxId %>">
+    <% } %>
     <button type="submit" class="btn btn-secondary">筛选</button>
     <a class="btn btn-secondary" href="/stock-log">清除</a>
-    <a class="btn" href="/stock-log/export?start=<%= start %>&end=<%= end %>">导出CSV</a>
+    <a class="btn" href="/stock-log/export?start=<%= encodeURIComponent(start) %>&end=<%= encodeURIComponent(end) %>&warehouse_id=<%= encodeURIComponent(typeof warehouseId !== 'undefined' ? warehouseId : '') %><%= (typeof afterTxId !== 'undefined' && afterTxId) ? '&after_tx_id=' + encodeURIComponent(afterTxId) : '' %>">导出CSV</a>
   </form>
+  <% if (typeof afterTxId !== 'undefined' && afterTxId) { %>
+    <p class="muted" style="margin:8px 0 0">当前仅显示盘点快照基线（流水 #<%= afterTxId %>）之后发生的出入库记录。<a href="/stock-log?warehouse_id=<%= encodeURIComponent(warehouseId || '') %>&start=<%= encodeURIComponent(start) %>&end=<%= encodeURIComponent(end) %>">取消基线限制</a></p>
+  <% } %>
 </div>
 <div class="card desktop-table-wrap">
   <table>

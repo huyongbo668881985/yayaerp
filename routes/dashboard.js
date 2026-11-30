@@ -10,6 +10,7 @@ const {
 } = require('../lib/dashboardConfig');
 const { getSalespersonPerformance } = require('../lib/salespersonPerformance');
 const { writeAuditLog } = require('../lib/auditLog');
+const { pendingStocktakeCountForUser } = require('../lib/stocktake');
 const router = express.Router();
 
 // 统计口径说明（与经营报表 /reports 保持一致）：
@@ -278,6 +279,7 @@ router.get('/', requireLogin, (req, res) => {
   const pendingReturns = pendingCount('return_orders');
   const pendingTransfers = pendingCount('transfer_orders');
   const pendingOrders = pendingSales + pendingReturns + pendingTransfers;
+  const pendingStocktakesForMe = pendingStocktakeCountForUser(db, user);
 
   // ---- 毛利：仅管理员可见（服务端硬拦截，操作员绝不计算、绝不返回毛利数据） ----
   let todayProfit = null;
@@ -352,7 +354,8 @@ router.get('/', requireLogin, (req, res) => {
     yearStart,
     pendingSales,
     pendingReturns,
-    pendingTransfers
+    pendingTransfers,
+    pendingStocktakesForMe
   });
 });
 

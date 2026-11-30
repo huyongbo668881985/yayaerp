@@ -1,0 +1,120 @@
+<%- include('partials/header') %>
+<div class="stocktake-form-page">
+  <div class="page-heading-actions">
+    <h1>发起库存盘点</h1>
+    <a class="btn btn-secondary btn-sm" href="/inventory/stocktakes">返回盘点列表</a>
+  </div>
+
+  <% if (error) { %><div class="error" role="alert"><%= error %></div><% } %>
+
+  <div class="card">
+    <p class="muted" style="margin-top:0">盘点用于确定某一天的库存快照并留存双方认可记录，<strong>不会直接改动系统账面库存</strong>；如实盘与账面存在差异，可在确认后由管理员核查或走「库存调整」。</p>
+
+    <div class="grid-2 stocktake-meta-grid">
+      <div class="form-row">
+        <label for="stocktakeWarehouseSelect">盘点仓库 *</label>
+        <select id="stocktakeWarehouseSelect" <%= warehouses.length === 0 ? 'disabled' : '' %>>
+          <option value="">-- 请选择仓库 --</option>
+          <% warehouses.forEach(function(w) { %>
+            <option value="<%= w.id %>" <%= String(selectedWarehouseId) === String(w.id) ? 'selected' : '' %>><%= w.name %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="stocktakeDateInput">盘点日期 *</label>
+        <input id="stocktakeDateInput" type="date" value="<%= countDate %>" required>
+      </div>
+    </div>
+
+    <% if (warehouses.length === 0) { %>
+      <p class="muted">当前没有可盘点的启用仓库。</p>
+    <% } else if (selectedWarehouse) { %>
+      <div class="stocktake-wh-info">
+        <span>当前盘点：<strong><%= selectedWarehouse.name %></strong></span>
+        <% if (latestSnapshot) { %>
+          <span class="muted">上次已确认快照：<a href="/inventory/stocktakes/<%= latestSnapshot.id %>"><%= latestSnapshot.count_date %></a></span>
+        <% } else { %>
+          <span class="muted">暂无历史已确认盘点快照</span>
+        <% } %>
+      </div>
+    <% } else { %>
+      <p class="muted" style="margin-bottom:0">请先选择仓库，系统会自动带出该仓库当前有库存的商品并预填账面数量。</p>
+    <% } %>
+  </div>
+
+  <% if (selectedWarehouse) { %>
+    <form method="POST" action="/inventory/stocktakes/new" id="stocktakeForm">
+      <input type="hidden" name="_request_key" value="<%= newRequestKey() %>">
+      <input type="hidden" name="warehouse_id" value="<%= selectedWarehouse.id %>">
+      <input type="hidden" name="count_date" id="stocktakeHiddenDate" value="<%= countDate %>">
+      <input type="hidden" name="items_json" id="stocktakeItemsJson" value="[]">
+
+      <div class="card">
+        <div class="form-row" style="margin-bottom:0">
+          <label for="stocktakeNoteInput">整单备注（可选，例如：月底车仓盘点）</label>
+          <input id="stocktakeNoteInput" type="text" name="note" maxlength="300" value="<%= note %>" placeholder="选填，最多300字">
+        </div>
+      </div>
+
+      <div class="card stocktake-toolbar-card">
+        <div class="stocktake-toolbar">
+          <input id="stocktakeSearch" type="search" placeholder="搜索商品名称 / SKU / 规格" aria-label="搜索盘点商品">
+          <label class="stocktake-only-diff-toggle">
+            <input type="checkbox" id="stocktakeOnlyDiff"> 只看有差异
+          </label>
+          <button type="button" class="btn btn-secondary btn-sm" id="stocktakeResetAllBtn">全部恢复账面</button>
+        </div>
+        <p class="muted" id="stocktakeFilterStats" style="margin:8px 0 0"></p>
+      </div>
+
+      <div id="stocktakeItemsList" class="stocktake-items-list"></div>
+
+      <div class="card stocktake-add-zero-card" id="stocktakeAddZeroCard">
+        <h2>补加 0 库存商品</h2>
+        <p class="muted" style="margin-top:0">如果仓库里实际清点出系统账面为 0 的商品，可在此加入本次盘点清单。</p>
+        <div class="stocktake-add-zero-controls">
+          <input type="search" id="zeroProductFilter" placeholder="输入商品名/SKU筛选 0 库存商品" aria-label="筛选0库存商品">
+          <select id="zeroProductSelect" aria-label="选择要补加的0库存商品"></select>
+          <button type="button" id="addZeroProductBtn" class="btn btn-secondary">加入盘点清单</button>
+        </div>
+      </div>
+
+      <div class="stocktake-sticky-bar" id="stocktakeStickyBar">
+        <div class="stocktake-sticky-summary">
+          <strong id="stocktakeSummaryCount">共 0 项 · 差异 0 项</strong>
+          <small id="stocktakeSummaryHint"></small>
+        </div>
+        <div class="stocktake-sticky-actions">
+          <a href="/inventory/stocktakes" class="btn btn-secondary stocktake-cancel-btn">取消</a>
+          <button type="submit" class="btn" id="stocktakeSubmitBtn">确认提交盘点</button>
+        </div>
+      </div>
+    </form>
+
+    <script>
+      window.__STOCKTAKE_BOOT__ = {
+        warehouseId: <%= Number(selectedWarehouse.id) %>,
+        warehouseHasOperator: <%= selectedWarehouse.operator_id ? 'true' : 'false' %>,
+        isAdmin: <%= isAdmin ? 'true' : 'false' %>,
+        currentItems: <%- currentItemsJson %>,
+        zeroProducts: <%- zeroProductsJson %>
+      };
+    </script>
+    <script src="/stocktakeForm.js" defer></script>
+  <% } else { %>
+    <script>
+      (function() {
+        const whSelect = document.getElementById('stocktakeWarehouseSelect');
+        const dateInput = document.getElementById('stocktakeDateInput');
+        if (!whSelect) return;
+        whSelect.addEventListener('change', function() {
+          if (!whSelect.value) return;
+          const params = new URLSearchParams({ warehouse_id: whSelect.value });
+          if (dateInput && dateInput.value) params.set('count_date', dateInput.value);
+          window.location.href = '/inventory/stocktakes/new?' + params.toString();
+        });
+      })();
+    </script>
+  <% } %>
+</div>
+<%- include('partials/footer') %>

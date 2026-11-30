@@ -4,6 +4,7 @@ const { sendCsv } = require('../utils/csv');
 const { formatDateTime } = require('../utils/dates');
 const { warehousesForUser, isWarehouseInScope } = require('../lib/warehouseAccess');
 const { writeAuditLog } = require('../lib/auditLog');
+const { pendingStocktakeCountForUser, latestConfirmedByWarehouse } = require('../lib/stocktake');
 const router = express.Router();
 
 // 当前库存快照（商品 × 仓库）：库存页面和 API v1 共用这一份查询
@@ -45,13 +46,19 @@ router.get('/inventory', requireLogin, (req, res) => {
   const search = String(req.query.q || '').trim().slice(0, 100);
   const lowOnly = req.query.low === '1';
   const rows = queryInventorySnapshot(db, warehouseId || null, user, search, lowOnly);
-  res.render('inventory', { rows, warehouses, warehouseId, search, lowOnly, isAdmin: req.session.user.role === 'admin' });
+  const pendingStocktakeCount = pendingStocktakeCountForUser(db, user);
+  const latestStocktakes = latestConfirmedByWarehouse(db, warehouses.map(w => w.id));
+  res.render('inventory', {
+    rows, warehouses, warehouseId, search, lowOnly,
+    isAdmin: req.session.user.role === 'admin',
+    pendingStocktakeCount, latestStocktakes
+  });
 });
 
 // 出入库流水：管理员看全部；操作员只能看自己操作产生的流水（user_id=自己），
 // 与销售/退货/调拨列表页的"操作员只看自己名下单据"边界保持一致——
 // 否则操作员能从流水页反推出同事的销售/采购量。
-function queryStockLogs(db, user, start, end, limit) {
+function queryStockLogs(db, user, start, end, limit, filters = {}) {
   let sql = `
     SELECT st.*, p.name AS product_name, p.unit, w.name AS warehouse_name, u.name AS user_name
     FROM stock_transactions st
@@ -63,6 +70,8 @@ function queryStockLogs(db, user, start, end, limit) {
   const params = [];
   if (user && user.role !== 'admin') { sql += ' AND st.user_id = ?'; params.push(user.id); }
   if (user && user.role !== 'admin') { sql += ' AND w.operator_id = ?'; params.push(user.id); }
+  if (filters.warehouseId) { sql += ' AND st.warehouse_id = ?'; params.push(filters.warehouseId); }
+  if (filters.afterTxId) { sql += ' AND st.id > ?'; params.push(filters.afterTxId); }
   if (start) { sql += " AND date(st.created_at, '+8 hours') >= ?"; params.push(start); }
   if (end) { sql += " AND date(st.created_at, '+8 hours') <= ?"; params.push(end); }
   sql += ' ORDER BY st.id DESC';
@@ -72,15 +81,34 @@ function queryStockLogs(db, user, start, end, limit) {
 
 router.get('/stock-log', requireLogin, (req, res) => {
   const db = req.tenantDb;
+  const user = req.session.user;
   const { start, end } = req.query;
-  const logs = queryStockLogs(db, req.session.user, start, end, 200);
-  res.render('stock_log', { logs, start: start || '', end: end || '' });
+  const requestedWarehouseId = req.query.warehouse_id || '';
+  const warehouseId = requestedWarehouseId && isWarehouseInScope(db, user, requestedWarehouseId)
+    ? String(Number(requestedWarehouseId)) : '';
+  const parsedAfterTxId = Number(req.query.after_tx_id);
+  const afterTxId = Number.isInteger(parsedAfterTxId) && parsedAfterTxId > 0 ? parsedAfterTxId : null;
+  const warehouses = warehousesForUser(db, user, true);
+  const logs = queryStockLogs(db, user, start, end, 200, {
+    warehouseId: warehouseId ? Number(warehouseId) : null,
+    afterTxId
+  });
+  res.render('stock_log', { logs, start: start || '', end: end || '', warehouses, warehouseId, afterTxId: afterTxId || '' });
 });
 
 router.get('/stock-log/export', requireLogin, (req, res) => {
   const db = req.tenantDb;
+  const user = req.session.user;
   const { start, end } = req.query;
-  const logs = queryStockLogs(db, req.session.user, start, end, null);
+  const requestedWarehouseId = req.query.warehouse_id || '';
+  const warehouseId = requestedWarehouseId && isWarehouseInScope(db, user, requestedWarehouseId)
+    ? String(Number(requestedWarehouseId)) : '';
+  const parsedAfterTxId = Number(req.query.after_tx_id);
+  const afterTxId = Number.isInteger(parsedAfterTxId) && parsedAfterTxId > 0 ? parsedAfterTxId : null;
+  const logs = queryStockLogs(db, user, start, end, null, {
+    warehouseId: warehouseId ? Number(warehouseId) : null,
+    afterTxId
+  });
 
   const typeLabels = { purchase_in: '采购入库', sale_out: '销售出库', transfer_out: '调拨调出', transfer_in: '调拨调入', adjust: '库存调整', sale_return: '销售退货入库' };
   // 数量列输出纯数字（正负自明），单位独立成列——以前手工拼成 "+5 瓶"，以 + 开头
@@ -113,9 +141,16 @@ router.get('/inventory/adjust', requireAdmin, (req, res) => {
   const invRows = db.prepare('SELECT product_id, warehouse_id, quantity FROM inventory').all();
   const invMap = {};
   for (const r of invRows) invMap[`${r.product_id}_${r.warehouse_id}`] = r.quantity;
+  const prefill = {
+    warehouse_id: req.query.warehouse_id && /^\d+$/.test(String(req.query.warehouse_id)) ? String(req.query.warehouse_id) : '',
+    product_id: req.query.product_id && /^\d+$/.test(String(req.query.product_id)) ? String(req.query.product_id) : '',
+    new_quantity: req.query.new_quantity !== undefined && /^\d+$/.test(String(req.query.new_quantity)) ? String(req.query.new_quantity) : '',
+    reason: String(req.query.reason || '').trim().slice(0, 100)
+  };
   res.render('inventory_adjust', {
     warehouses, products,
     invMapJson: JSON.stringify(invMap).replace(/</g, '\\u003c'),
+    prefill,
     error: null
   });
 });
@@ -137,6 +172,12 @@ router.post('/inventory/adjust', requireAdmin, (req, res) => {
     return res.render('inventory_adjust', {
       warehouses, products,
       invMapJson: JSON.stringify(invMap).replace(/</g, '\\u003c'),
+      prefill: {
+        warehouse_id: req.body.warehouse_id ? String(req.body.warehouse_id) : '',
+        product_id: req.body.product_id ? String(req.body.product_id) : '',
+        new_quantity: req.body.new_quantity !== undefined ? String(req.body.new_quantity) : '',
+        reason
+      },
       error: msg
     });
   };

@@ -607,7 +607,7 @@ form > .form-section-heading:first-of-type { border-top: 0; padding-top: 0; marg
 
   .mobile-quick-actions {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
     margin-bottom: 14px;
   }
@@ -2038,6 +2038,374 @@ button[aria-disabled="true"] { cursor: wait; opacity: .65; }
     width: 100%;
   }
 }
+
+/* ===== 库存盘点 ===== */
+.stocktake-pending-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin-bottom: 14px;
+}
+.stocktake-snapshot-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e3a8a;
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+.stocktake-latest-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.stocktake-latest-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+}
+.stocktake-latest-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fafbfc;
+  color: var(--text);
+}
+.stocktake-latest-item:hover {
+  text-decoration: none;
+  border-color: var(--primary);
+  background: #f8fbff;
+}
+.stocktake-latest-wh {
+  font-weight: 600;
+  font-size: 14px;
+}
+.stocktake-latest-date {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--primary-dark);
+}
+.stocktake-filter-form {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: 10px;
+  align-items: end;
+}
+.stocktake-filter-form .form-row {
+  margin-bottom: 0;
+}
+.stocktake-filter-actions {
+  display: flex;
+  gap: 8px;
+}
+.stocktake-diff-text.is-zero { color: var(--success); font-weight: 600; }
+.stocktake-diff-text.is-diff { color: #b45309; font-weight: 600; }
+.stocktake-diff-text.is-plus { color: var(--success); font-weight: 600; }
+.stocktake-diff-text.is-minus { color: var(--danger); font-weight: 600; }
+
+.stocktake-diff-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.stocktake-diff-badge.diff-zero { background: #f3f4f6; color: #4b5563; }
+.stocktake-diff-badge.diff-plus { background: #dcfce7; color: #166534; }
+.stocktake-diff-badge.diff-minus { background: #fee2e2; color: #991b1b; }
+
+.stocktake-wh-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.stocktake-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.stocktake-toolbar input[type="search"] {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.stocktake-only-diff-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.stocktake-only-diff-toggle input {
+  width: auto;
+}
+.stocktake-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.stocktake-item-card {
+  margin-bottom: 0;
+  padding: 14px 16px;
+}
+.stocktake-item-card[hidden],
+.stocktake-item-reset[hidden],
+.stocktake-item-note-wrap[hidden] {
+  display: none;
+}
+.stocktake-item-card.is-diff {
+  border-color: #f59e0b;
+  background: #fffdf7;
+}
+.stocktake-item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.stocktake-item-name {
+  font-size: 15px;
+  display: block;
+}
+.stocktake-item-sub {
+  font-size: 12px;
+  margin-top: 2px;
+}
+.stocktake-item-body {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(220px, 2fr);
+  gap: 12px;
+  align-items: center;
+}
+.stocktake-book-val {
+  font-size: 15px;
+  font-weight: 600;
+  margin-top: 2px;
+}
+.stocktake-pack-inputs,
+.stocktake-qty-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.stocktake-pack-inputs input,
+.stocktake-qty-stepper input {
+  width: 84px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 16px;
+}
+.stocktake-unit-label {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.stocktake-actual-total {
+  font-size: 12px;
+  margin-top: 4px;
+}
+.st-step-btn {
+  min-width: 38px;
+  min-height: 38px;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 4px 10px;
+}
+.stocktake-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.stocktake-note-toggle {
+  background: none;
+  border: none;
+  padding: 4px 2px;
+  color: var(--primary);
+  font-size: 13px;
+  cursor: pointer;
+}
+.stocktake-note-toggle.is-danger {
+  color: var(--danger);
+}
+.stocktake-item-note-wrap {
+  margin-top: 8px;
+}
+.stocktake-add-zero-controls {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr auto;
+  gap: 10px;
+  align-items: center;
+}
+.stocktake-sticky-bar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.98);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
+}
+.stocktake-sticky-summary strong {
+  display: block;
+  font-size: 15px;
+}
+.stocktake-sticky-summary small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.stocktake-sticky-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.stocktake-confirm-form,
+.stocktake-reject-form {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.stocktake-confirm-form input,
+.stocktake-reject-form input {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.stocktake-reject-details {
+  margin-top: 12px;
+}
+.stocktake-reject-details summary {
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+.stocktake-mobile-kv {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.stocktake-mobile-kv > div {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+.stocktake-mobile-kv small,
+.stocktake-mobile-kv strong {
+  display: block;
+}
+.stocktake-mobile-kv strong {
+  font-size: 13px;
+}
+.stocktake-detail-mobile-card.is-diff {
+  border-color: #f59e0b;
+  background: #fffdf7;
+}
+
+@media (max-width: 768px) {
+  .stocktake-filter-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stocktake-filter-actions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stocktake-filter-actions .btn {
+    text-align: center;
+    min-height: 44px;
+  }
+  .stocktake-item-body {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .stocktake-pack-inputs input,
+  .stocktake-qty-stepper input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+  }
+  .st-step-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .stocktake-add-zero-controls {
+    grid-template-columns: 1fr;
+  }
+  .stocktake-add-zero-controls .btn {
+    width: 100%;
+    min-height: 44px;
+  }
+  body:has(.stocktake-sticky-bar) {
+    padding-bottom: calc(116px + env(safe-area-inset-bottom));
+  }
+  body:has(.stocktake-sticky-bar) .mobile-bottom-nav {
+    display: none;
+  }
+  .stocktake-sticky-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 48;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .stocktake-sticky-actions {
+    display: grid;
+    grid-template-columns: auto 1fr;
+  }
+  .stocktake-sticky-actions .btn {
+    min-height: 44px;
+    text-align: center;
+  }
+  .stocktake-confirm-form .btn,
+  .stocktake-reject-form .btn {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
 
 
 

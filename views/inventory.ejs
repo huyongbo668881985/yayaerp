@@ -1,5 +1,29 @@
 <%- include('partials/header') %>
-<div class="page-heading-actions"><h1>库存查询</h1><% if (isAdmin) { %><a class="inventory-adjust-link" href="/inventory/adjust">库存调整</a><a class="inventory-adjust-link" href="/imports">盘点导入</a><% } %></div>
+<div class="tabbar">
+  <a href="/inventory" class="active">库存查询</a>
+  <a href="/inventory/stocktakes">库存盘点<% if (typeof pendingStocktakeCount !== 'undefined' && pendingStocktakeCount > 0) { %> <span class="badge status-warning"><%= pendingStocktakeCount %></span><% } %></a>
+</div>
+<div class="page-heading-actions">
+  <h1>库存查询</h1>
+  <a class="btn btn-sm" href="/inventory/stocktakes/new">+ 发起盘点</a>
+  <% if (isAdmin) { %><a class="inventory-adjust-link" href="/inventory/adjust">库存调整</a><a class="inventory-adjust-link" href="/imports">盘点导入</a><% } %>
+</div>
+<%
+  const focusWarehouseId = warehouseId || (warehouses.length === 1 ? String(warehouses[0].id) : '');
+  const focusSnapshot = focusWarehouseId && typeof latestStocktakes !== 'undefined' ? latestStocktakes[focusWarehouseId] : null;
+  const focusWarehouse = focusWarehouseId ? warehouses.find(w => String(w.id) === String(focusWarehouseId)) : null;
+%>
+<% if (focusSnapshot) { %>
+  <div class="stocktake-snapshot-strip">
+    <span><%= focusWarehouse ? focusWarehouse.name + ' · ' : '' %>最近已确认盘点快照：<strong><%= focusSnapshot.count_date %></strong>（<%= focusSnapshot.diff_items === 0 ? '账实一致' : '差异 ' + focusSnapshot.diff_items + ' 项' %>）</span>
+    <a href="/inventory/stocktakes/<%= focusSnapshot.id %>">查看快照</a>
+  </div>
+<% } else if (typeof latestStocktakes !== 'undefined' && Object.keys(latestStocktakes).length > 0 && !focusWarehouseId) { %>
+  <div class="stocktake-snapshot-strip">
+    <span>已有 <%= Object.keys(latestStocktakes).length %> 个仓库留存已确认盘点快照</span>
+    <a href="/inventory/stocktakes">查看盘点记录</a>
+  </div>
+<% } %>
 <div class="card inventory-filter-card">
   <form method="GET" action="/inventory" class="inventory-filter-form">
     <div class="form-row inventory-search-row">

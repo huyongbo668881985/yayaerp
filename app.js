@@ -124,7 +124,7 @@ app.use((req, res, next) => {
   res.locals.currentUser = req.session.user || null;
   res.locals.currentTenant = req.tenant || null;
   res.locals.currentPath = req.path;
-  if (req.method === 'GET' && /^\/(sales|products|customers|inventory|reports|users|transfers|returns|purchases|warehouses|reconciliation|imports)(?:$|\/\d+(?:\/edit)?$)/.test(req.path)) req.session.lastPage = req.originalUrl;
+  if (req.method === 'GET' && /^\/(sales|products|customers|inventory|reports|users|transfers|returns|purchases|warehouses|reconciliation|imports)(?:$|\/stocktakes(?:\/\d+)?$|\/\d+(?:\/edit)?$)/.test(req.path)) req.session.lastPage = req.originalUrl;
   res.locals.flashSuccess = req.session.flashSuccess || null;
   if (req.method === 'GET' && !req.path.startsWith('/order-options/') && !req.path.startsWith('/api/') && !req.path.startsWith('/drafts/')) delete req.session.flashSuccess;
   res.locals.draftCompletionKeys = req.session.completedDraftKeys || [];
@@ -154,6 +154,7 @@ app.use(require('./routes/sales'));
 app.use(require('./routes/returns'));
 app.use(require('./routes/transfers'));
 app.use(require('./routes/inventory'));
+app.use(require('./routes/stocktakes'));
 app.use(require('./routes/users'));
 
 app.use((req, res) => {

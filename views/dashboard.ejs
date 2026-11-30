@@ -6,6 +6,13 @@
   <% } %>
 </div>
 
+<% if (typeof pendingStocktakesForMe !== 'undefined' && pendingStocktakesForMe > 0) { %>
+  <div class="stocktake-pending-banner" role="status">
+    <span>有 <strong><%= pendingStocktakesForMe %></strong> 份库存盘点等待你确认认可</span>
+    <a href="/inventory/stocktakes?status=pending_me" class="btn btn-sm">去确认</a>
+  </div>
+<% } %>
+
 <% if (roleCards && roleCards.length > 0) { %>
 <div class="stat-grid stat-grid-custom">
   <% roleCards.forEach(function(card) { %>

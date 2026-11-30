@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="<%= csrfToken %>">
   <title>鸭鸭进销存</title>
-  <link rel="stylesheet" href="/style.css?v=draft-hidden-1">
+  <link rel="stylesheet" href="/style.css?v=stocktake-1">
   <meta name="order-draft-context" content="<%= JSON.stringify({scope: currentUser && currentTenant ? currentTenant.tenant_code + ':' + currentUser.id : '', completed: typeof draftCompletionKeys !== 'undefined' ? draftCompletionKeys : []}) %>">
   <script src="/orderForm.js?v=4" defer></script>
   <script src="/orderDraft.js?v=draft-hidden-1" defer></script>
@@ -75,5 +75,6 @@
   <div class="mobile-quick-actions">
     <a href="/sales/new" class="btn">+ 销售</a>
     <a href="/transfers/new" class="btn btn-secondary">+ 调拨</a>
+    <a href="/inventory/stocktakes/new" class="btn btn-secondary">+ 盘点</a>
   </div>
 <% } %>
